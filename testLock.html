@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<!--配置
+左边=1174,顶边=709,宽度=499,高度=174,最小宽度=40,最小高度=20,置顶=0,穿透=0,拖动=1,边框=0,右键菜单=1
+-->
+<html>
+<head>
+    <style>
+        body {
+            margin: 0;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: transparent;
+            overflow: hidden;
+            pointer-events: none;
+            font-family: 'Arial', sans-serif;
+           
+        }
+
+        #date {
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 1vh;
+            pointer-events: none;
+        }
+
+        #clock {
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            white-space: nowrap;
+            -webkit-box-reflect: below -20px linear-gradient(transparent 50%, rgba(255,255,255,0.5));
+            pointer-events: none;
+             -webkit-app-region: no-drag;
+        }
+
+        .colon {
+            margin: 0 0.15em;
+            display: inline-block;
+            width: 0.4em;
+        }
+    </style>
+</head>
+<body>
+    <div id="date"></div>
+    <div id="clock"></div>
+
+    <script>
+        (function() {
+            'use strict';
+            
+            const clock = document.getElementById('clock');
+            const dateElement = document.getElementById('date');
+            let resizeTimer = null;
+            let fontScale = 1;
+            
+            // 可用字体列表
+            const fonts = [
+                '"Microsoft YaHei", sans-serif',
+
+            ];
+            
+            // 随机选择字体
+            function setRandomFont() {
+                const randomFont = fonts[Math.floor(Math.random() * fonts.length)];
+                clock.style.fontFamily = randomFont;
+                dateElement.style.fontFamily = randomFont;
+            }
+            
+            function updateDateTime() {
+                const now = new Date();
+                
+                // 更新时间显示
+                const timeParts = now.toLocaleTimeString('en-US', {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                }).split(':');
+                
+                const timeFragment = document.createDocumentFragment();
+                timeParts.forEach((part, index) => {
+                    timeFragment.appendChild(document.createTextNode(part));
+                    if (index < 2) {
+                        const colon = document.createElement('span');
+                        colon.className = 'colon';
+                        colon.textContent = ':';
+                        timeFragment.appendChild(colon);
+                    }
+                });
+                
+                // 清空并更新时钟
+                while (clock.firstChild) {
+                    clock.removeChild(clock.firstChild);
+                }
+                clock.appendChild(timeFragment);
+                
+                // 更新日期和星期
+                const dateString = now.toLocaleDateString('zh-CN', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric', 
+                    weekday: 'long' 
+                });
+                dateElement.textContent = dateString;
+                
+                // 直接调整大小，不使用RAF
+                adjustSizes();
+            }
+            
+            function adjustSizes() {
+                const containerWidth = window.innerWidth;
+                
+                // 更精确的字体大小计算
+                let baseSize = containerWidth * 0.15; // 初始比例
+                clock.style.fontSize = `${baseSize * fontScale}px`;
+                dateElement.style.fontSize = `${baseSize * 0.3 * fontScale}px`;
+                
+                // 如果内容超出容器，逐步缩小
+                while (clock.offsetWidth > containerWidth && fontScale > 0.1) {
+                    fontScale -= 0.05;
+                    clock.style.fontSize = `${baseSize * fontScale}px`;
+                    dateElement.style.fontSize = `${baseSize * 0.3 * fontScale}px`;
+                }
+                
+                // 如果内容过小，逐步放大
+                while (clock.offsetWidth < containerWidth * 0.8 && fontScale < 1) {
+                    fontScale += 0.01;
+                    clock.style.fontSize = `${baseSize * fontScale}px`;
+                    dateElement.style.fontSize = `${baseSize * 0.3 * fontScale}px`;
+                }
+            }
+            
+            function handleResize() {
+                if (resizeTimer) clearTimeout(resizeTimer);
+                // 减少延迟，使调整更即时
+                resizeTimer = setTimeout(() => {
+                    // 只调整大小，不更新时间
+                    adjustSizes();
+                    resizeTimer = null;
+                }, 50);
+            }
+            
+            // 初始设置随机字体
+            setRandomFont();
+            
+            // 事件监听
+            window.addEventListener('resize', handleResize, { passive: true });
+            const timer = setInterval(updateDateTime, 1000);
+            
+            // 初始更新
+            updateDateTime();
+            
+            // 清理函数
+            window.cleanupClock = function() {
+                clearInterval(timer);
+                window.removeEventListener('resize', handleResize);
+            };
+            
+            // 添加双击切换字体功能
+            document.addEventListener('dblclick', function() {
+                setRandomFont();
+                adjustSizes();
+            });
+        })();
+    </script>
+</body>
+</html>
+    
